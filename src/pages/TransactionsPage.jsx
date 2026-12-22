@@ -147,12 +147,24 @@ export default function TransactionsPage() {
     });
     setCustomSkill(Boolean(row.skill) && !skills.includes(row.skill));
     setMsg(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function submit(e) {
     e.preventDefault();
     const data = clean(form);
     if (!data.skill) return fail(new Error('Skill cannot be blank'));
+
+    // Ask before adding the same person again
+    const earlier = rows.filter((r) => String(r.empId) === String(data.empId));
+    if (!data.id && earlier.length) {
+      const list = earlier.map((r) => `• ${r.skill} (PM: ${r.assignPm || '—'})`).join('\n');
+      const ok = window.confirm(
+        `${data.employeeName} is already added in:\n${list}\n\nAdd again?`
+      );
+      if (!ok) return;
+    }
+
     try {
       await saveTransaction(data);
       resetForm();
@@ -264,11 +276,36 @@ export default function TransactionsPage() {
 
   const invalidCount = excelRows.filter((r) => validateTransaction(r, people)).length;
   const busy = uploading || editingRow !== null;
+  // Earlier transactions of the selected person
+  const history = rows.filter(
+    (r) => String(r.empId) === String(form.empId) && r.id !== form.id
+  );
 
   return (
     <>
+      {/* 1. ADD / EDIT FORM */}
       <h2>{form.id ? 'Edit' : 'Add'} Transaction</h2>
       <Message msg={msg} />
+
+      {history.length > 0 && (
+        <div style={{
+          background: '#fff7e0', border: '1px solid #f0c36d',
+          borderRadius: 8, padding: 14, marginBottom: 12,
+        }}>
+          <strong>
+            {form.employeeName} ({form.empId}) is already added {history.length} time(s):
+          </strong>
+          <ul>
+            {history.map((h) => (
+              <li key={h.id}>
+                <strong>{h.skill}</strong> | PM: {h.assignPm || '—'}
+                {' | '}Interview: {h.interviewDate || '—'} ({h.interviewStatus || '—'})
+                {' | '}Assign status: {h.projectAssignStatus || '—'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <form onSubmit={submit}>
         <label>Emp ID *
@@ -311,6 +348,12 @@ export default function TransactionsPage() {
         {form.id && <button type="button" onClick={resetForm}>Cancel</button>}
       </form>
 
+      {/* 2. ALL TRANSACTIONS LIST */}
+      <h2 style={{ marginTop: 30 }}>All Transactions</h2>
+      <Table columns={[...previewColumns]} rows={rows}
+        action={(row) => <button type="button" onClick={() => editTransaction(row)}>Edit</button>} />
+
+      {/* 3. EXCEL IMPORT (DRAG & DROP) */}
       <h2 style={{ marginTop: 30 }}>Import Transactions from Excel</h2>
       <div
         onDrop={(e) => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files[0]); }}
@@ -405,10 +448,6 @@ export default function TransactionsPage() {
           {progress && <p>{progress}</p>}
         </>
       )}
-
-      <h2 style={{ marginTop: 30 }}>All Transactions</h2>
-      <Table columns={[...previewColumns]} rows={rows}
-        action={(row) => <button type="button" onClick={() => editTransaction(row)}>Edit</button>} />
     </>
   );
 }

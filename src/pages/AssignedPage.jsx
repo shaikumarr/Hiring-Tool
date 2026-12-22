@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getResources, releaseResource } from '../services/api';
 import { Message, Table } from '../components/Common';
 import { fields } from './ResourcesPage';
+import { addAging, withAging } from '../utils/aging';
 
 export default function AssignedPage() {
   const [rows, setRows] = useState([]);
@@ -22,7 +23,7 @@ export default function AssignedPage() {
     <>
       <h2>Assigned Resources</h2>
       <Message msg={msg} />
-      <Table columns={fields} rows={rows}
+      <Table columns={withAging(fields)} rows={rows.map(addAging)}
         action={(r) => <button onClick={() => release(r.empId)}>Release</button>} />
     </>
   );

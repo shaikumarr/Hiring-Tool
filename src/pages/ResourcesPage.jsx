@@ -3,10 +3,13 @@ import * as XLSX from 'xlsx';
 
 import { addResource, getResources } from '../services/api';
 import { Field, Message, Table, clean } from '../components/Common';
+import { addAging, withAging } from '../utils/aging';
 
 // ========================================
 // DROPDOWN OPTIONS
 // ========================================
+
+
 
 const levels = [
   'L1', 'L2', 'L3', 'L4', 'L5',
@@ -1106,10 +1109,7 @@ export default function ResourcesPage() {
         Available Resources
       </h2>
 
-      <Table
-        columns={fields}
-        rows={rows}
-      />
+      <Table columns={withAging(fields)} rows={rows.map(addAging)} />
     </>
   );
 }
